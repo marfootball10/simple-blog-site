@@ -3,6 +3,7 @@ const https = require("https");
 const fs = require("fs");
 const express = require("express");
 const path = require("path");
+const sqlite3 = require("sqlite3").verbose();
 
 const app = express();
 const options = {
@@ -13,29 +14,62 @@ const options = {
 app.use(express.json());
 
 let comments = [];
+const db = new sqlite3.Database(path.join(__dirname, "comments.db"));
+db.run(
+    `CREATE TABLE IF NOT EXISTS comments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        author TEXT NOT NULL,
+        content TEXT NOT NULL,
+        age TEXT NOT NULL
+    )`,
+    (err) => {
+        if (err) {
+            console.error("Error creating comments table:", err.message);
+        }
+    }
+);
 
 app.get("/api/comments", (req, res) => {
-    res.status(200).json(comments);
-})
+    db.all("SELECT * FROM comments",
+        (err, rows) => {
+            if (err) {
+                console.error(err)
+                
+                return res.status(500).json({ error: "Internal server error" });
+            }
+            res.status(200).json(rows);
+        }
+    );
+});
 
 app.post("/api/comments", (req, res) => {
-    const { username, body } = req.body;
+    const { author, content } = req.body;
 
-    if (!username || !body) {
+    if (
+        typeof author !== "string" ||
+        typeof content !== "string" ||
+        !author.trim() ||
+        !content.trim()
+    ) {
         return res.status(400).json({
-            error: "Username and comment are required."
+            error: "Author and comment are required."
         });
     }
 
-    const comment = {
-        username: username,
-        body: body
-    };
+    const age = new Date().toISOString();
 
-    comments.push(comment);
-
-    res.status(201).json(comment);
-})
+    db.run(
+        `INSERT INTO comments (author, content, age)
+        VALUES (?, ?, ?)`, [author.trim(), content.trim(), age],
+        (err) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({ error: "Internal server error" });
+            }
+            res.status(201).json({message: "Comment saved."});
+        }
+    );
+});
 
 const httpApp = express();
 httpApp.use((req, res) => {

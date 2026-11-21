@@ -1,3 +1,4 @@
+
 * {
     box-sizing: border-box;
 }
@@ -47,6 +48,13 @@ h1 {
 .comment p {
     margin: 0;
     line-height: 1.5;
+}
+
+.comment-date {
+    display: block;
+    margin-top: 8px;
+    color: #888;
+    font-size: 0.85rem;
 }
 
 label {

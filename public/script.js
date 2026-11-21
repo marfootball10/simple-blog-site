@@ -1,3 +1,4 @@
+
 const commentsList = document.getElementById("comments-list");
 const commentsStatus = document.getElementById("comments-status");
 const commentForm = document.getElementById("comment-form");
@@ -5,13 +6,18 @@ const formStatus = document.getElementById("form-status");
 
 // GET - Retrieve comments from the backend
 async function loadComments() {
+    commentsList.replaceChildren();
+    commentsStatus.textContent = "Loading comments...";
+
     try {
         const response = await fetch("/api/comments");
+
         if (!response.ok) {
             throw new Error("Failed to load comments.");
         }
+
         const comments = await response.json();
-        commentsList.replaceChildren();
+
         if (comments.length === 0) {
             commentsStatus.textContent = "No comments yet.";
             return;
@@ -19,17 +25,23 @@ async function loadComments() {
 
         commentsStatus.textContent = "";
 
+        // Rebuild the entire comment section
         comments.forEach(comment => {
             const commentElement = document.createElement("div");
             commentElement.className = "comment";
 
-            const username = document.createElement("h3");
-            username.textContent = comment.username;
+            const author = document.createElement("h3");
+            author.textContent = comment.author;
 
-            const body = document.createElement("p");
-            body.textContent = comment.body;
+            const content = document.createElement("p");
+            content.textContent = comment.content;
 
-            commentElement.append(username, body);
+            const date = document.createElement("small");
+            date.className = "comment-date";
+            date.textContent =
+                "Posted on " + new Date(comment.age).toLocaleString();
+
+            commentElement.append(author, content, date);
             commentsList.append(commentElement);
         });
 
@@ -43,8 +55,8 @@ async function loadComments() {
 commentForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    const username = document.getElementById("username").value;
-    const body = document.getElementById("body").value;
+    const author = document.getElementById("author").value.trim();
+    const content = document.getElementById("content").value.trim();
 
     const button = commentForm.querySelector("button");
 
@@ -58,8 +70,8 @@ commentForm.addEventListener("submit", async (event) => {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                username: username,
-                body: body
+                author: author,
+                content: content
             })
         });
 
@@ -72,6 +84,7 @@ commentForm.addEventListener("submit", async (event) => {
         commentForm.reset();
         formStatus.textContent = "Comment posted!";
 
+        // Retrieve comments again and rebuild the section
         await loadComments();
 
     } catch (error) {
@@ -81,4 +94,5 @@ commentForm.addEventListener("submit", async (event) => {
     }
 });
 
+// Load comments when the page is opened
 loadComments();
